@@ -55,6 +55,15 @@ scout scan --json
 scout scan --output hardware.json
 ```
 
+Get a hardware-aware recommendation using the model's attention architecture:
+
+```bash
+scout recommend --parameters 7 --bits 4 --context 4096 --layers 32 --kv-heads 8 --head-dim 128
+scout recommend --parameters 7 --bits 4 --context 4096 --layers 32 --kv-heads 8 --head-dim 128 --json
+```
+
+The recommendation distinguishes dedicated GPU memory from system RAM and Apple unified memory. It can report comfortable, tight, CPU-only, conditionally possible with offloading, or not recommended. Offloading is never treated as guaranteed.
+
 Estimate a decoder-only LLM memory budget:
 
 ```bash
@@ -74,7 +83,8 @@ The estimator reports approximate weights, KV cache, runtime overhead allowance,
 | Apple Silicon GPU identification | Implemented; unified memory reported as system memory capacity |
 | Basic runtime executable discovery | Implemented |
 | Transparent decoder-only LLM memory estimate | Implemented, first-pass |
-| Artifact-level model catalog | Schema foundation; no recommendations yet |
+| Explainable LLM fit / placement assessment | Implemented, first-pass |
+| Artifact-level model catalog | Schema foundation; no catalog-backed recommendations yet |
 | Image, speech, embedding and VLM estimators | Planned |
 | Measured performance database | Planned |
 | Hardware upgrade advisor | Planned |
@@ -112,7 +122,7 @@ GitHub Actions runs the test and lint suite on Windows, Linux, and macOS with Py
 1. Stabilize the hardware profile schema and platform adapters.
 2. Add CPU instruction-set and memory-pressure reporting.
 3. Build a sourced artifact catalog for GGUF, safetensors, diffusion, speech, embedding, and vision models.
-4. Implement workload-specific estimators and explainable compatibility classifications.
+4. Expand the first-pass LLM placement engine with artifact-specific metadata and runtime-aware validation.
 5. Build upgrade comparisons for RAM, VRAM, GPU, and storage.
 6. Add opt-in, privacy-preserving benchmark submissions with reproducible metadata.
 7. Build a desktop UI on the same core engine.
