@@ -62,7 +62,7 @@ scout recommend --parameters 7 --bits 4 --context 4096 --layers 32 --kv-heads 8 
 scout recommend --parameters 7 --bits 4 --context 4096 --layers 32 --kv-heads 8 --head-dim 128 --json
 ```
 
-The recommendation distinguishes dedicated GPU memory from system RAM and Apple unified memory. It can report comfortable, tight, CPU-only, conditionally possible with offloading, or not recommended. Offloading is never treated as guaranteed.
+The recommendation distinguishes dedicated VRAM, shared GPU memory, system RAM, and Apple unified memory. It can report comfortable, tight, CPU-only, conditionally possible with offloading, or not recommended. Offloading is never treated as guaranteed.
 
 Estimate a decoder-only LLM memory budget:
 
