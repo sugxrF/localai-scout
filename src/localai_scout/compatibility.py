@@ -49,6 +49,7 @@ def assess_llm_fit(
         gpu for gpu in hardware.gpus
         if gpu.memory_type == "dedicated" and gpu.memory_total_mb is not None
     ]
+    selected_gpu = None
     if dedicated:
         gpu = max(
             dedicated,
@@ -58,6 +59,7 @@ def assess_llm_fit(
                 else int(item.memory_total_mb * 0.75)
             ),
         )
+        selected_gpu = gpu
         if gpu.memory_free_mb is not None:
             gpu_available = _mb_to_gib(gpu.memory_free_mb)
             confidence = "medium"
@@ -108,8 +110,8 @@ def assess_llm_fit(
              "CPU execution may be substantially slower than GPU execution."),
         )
 
-    if dedicated:
-        gpu = dedicated[0]
+    if selected_gpu is not None:
+        gpu = selected_gpu
         gpu_available = (
             _mb_to_gib(gpu.memory_free_mb)
             if gpu.memory_free_mb is not None
@@ -123,6 +125,15 @@ def assess_llm_fit(
                  "This is not a guarantee: the runtime must support layer/tensor offloading.",
                  "Memory fragmentation, runtime buffers and other processes can still prevent loading."),
             )
+
+    if unified:
+        gpu = unified[0]
+        return FitAssessment(
+            "not_recommended", "UNIFIED", required, ram_available, gpu.name, "medium",
+            ("The unified memory pool is smaller than the estimated requirement.",
+             "System RAM and unified GPU memory are the same physical pool, not additive.",
+             "A smaller quantization, shorter context or a machine with more unified memory is needed."),
+        )
 
     return FitAssessment(
         "not_recommended", "NONE", required, max(ram_available, 0), None, "medium",
