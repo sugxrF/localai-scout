@@ -37,7 +37,7 @@ def scan(
     rendered = json.dumps(profile.to_dict(), indent=2)
     if output:
         with open(output, "w", encoding="utf-8") as file:
-            file.write(rendered + "\n")
+            file.write(rendered + "\\n")
         console.print(f"Hardware report written to {output}")
     if as_json:
         console.print(rendered)
@@ -54,7 +54,11 @@ def scan(
     table.add_row("Available RAM", f"{profile.ram_available_mb / 1024:.1f} GiB")
     if profile.gpus:
         for gpu in profile.gpus:
-            memory = f"{gpu.memory_total_mb} MB" if gpu.memory_total_mb is not None else "Unknown"
+            memory = (
+                f"{gpu.memory_total_mb} MB ({gpu.memory_type})"
+                if gpu.memory_total_mb is not None
+                else f"Unknown ({gpu.memory_type})"
+            )
             table.add_row(f"{gpu.vendor} GPU", f"{gpu.name} · {memory}")
     else:
         table.add_row("GPU", "No supported GPU adapter detected")
