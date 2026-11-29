@@ -97,6 +97,22 @@ def assess_llm_fit(
                  "Estimated requirement fits the currently available system-memory budget."),
             )
 
+    shared = [gpu for gpu in hardware.gpus if gpu.memory_type == "shared"]
+    if shared:
+        gpu = shared[0]
+        if required <= ram_available * 0.80:
+            return FitAssessment(
+                "comfortable", "SHARED", required, ram_available, gpu.name, "medium",
+                ("This GPU uses shared system memory; the memory pool is not counted twice.",
+                 "Estimated requirement leaves at least 20% additional system-memory headroom."),
+            )
+        if required <= ram_available:
+            return FitAssessment(
+                "tight", "SHARED", required, ram_available, gpu.name, "medium",
+                ("This GPU uses shared system memory; other applications also need memory.",
+                 "Estimated requirement fits the currently available system-memory budget."),
+            )
+
     if required <= ram_available * 0.80:
         return FitAssessment(
             "comfortable", "CPU", required, ram_available, None, "medium",
