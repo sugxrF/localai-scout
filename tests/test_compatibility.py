@@ -68,3 +68,11 @@ def test_offload_is_marked_conditional():
 def test_rejects_estimator_values_that_exceed_available_memory():
     result = assess_llm_fit(estimate(32), profile(4096))
     assert result.status == "not_recommended"
+
+
+
+def test_shared_gpu_uses_system_ram_without_double_counting():
+    gpu = GPU("Integrated GPU", "Intel", memory_total_mb=8192, memory_type="shared")
+    result = assess_llm_fit(estimate(5), profile(8192, [gpu]))
+    assert result.placement == "SHARED"
+    assert result.available_gib == pytest.approx(8)
