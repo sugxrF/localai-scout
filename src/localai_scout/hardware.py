@@ -159,7 +159,7 @@ def detect_windows_gpus() -> list[GPU]:
         "Get-CimInstance Win32_VideoController | "
         "Select-Object Name,PNPDeviceID,AdapterRAM | ConvertTo-Json -Compress"
     )
-    output = _run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script])
+    output = _run([shell, "-NoProfile", "-NonInteractive", "-Command", script])
     if not output:
         return []
     try:
@@ -224,7 +224,10 @@ def detect_gpus() -> list[GPU]:
     detected: list[GPU] = []
     detected.extend(detect_nvidia_gpus())
     if system == "Linux":
-        detected.extend(detect_linux_drm_gpus())
+        linux_devices = detect_linux_drm_gpus()
+        if any(gpu.vendor == "NVIDIA" for gpu in detected):
+            linux_devices = [gpu for gpu in linux_devices if gpu.vendor != "NVIDIA"]
+        detected.extend(linux_devices)
     elif system == "Windows":
         detected.extend(detect_windows_gpus())
     elif system == "Darwin":
