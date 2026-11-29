@@ -37,7 +37,7 @@ def scan(
     rendered = json.dumps(profile.to_dict(), indent=2)
     if output:
         with open(output, "w", encoding="utf-8") as file:
-            file.write(rendered + "\\n")
+            file.write(rendered + "\n")
         console.print(f"Hardware report written to {output}")
     if as_json:
         console.print(rendered)
