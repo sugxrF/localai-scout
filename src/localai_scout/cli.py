@@ -141,11 +141,11 @@ def recommend(
     table.add_row("Device", assessment.device or "System RAM / CPU")
     table.add_row("Confidence", assessment.confidence)
     console.print(table)
-    console.print("\\n[bold]Why this result?[/bold]")
+    console.print("\n[bold]Why this result?[/bold]")
     for reason in assessment.reasons:
         console.print(f" • {reason}")
     console.print(
-        "\\n[dim]Planning estimate only. Runtime support, other processes, "
+        "\n[dim]Planning estimate only. Runtime support, other processes, "
         "architecture-specific buffers and actual offloading behavior can change the result.[/dim]"
     )
 
