@@ -153,7 +153,10 @@ def detect_linux_drm_gpus() -> list[GPU]:
 
 def detect_windows_gpus() -> list[GPU]:
     """Use Windows CIM for display adapters when PowerShell is available."""
-    if platform.system() != "Windows" or not shutil.which("powershell"):
+    if platform.system() != "Windows":
+        return []
+    shell = shutil.which("powershell") or shutil.which("pwsh")
+    if not shell:
         return []
     script = (
         "Get-CimInstance Win32_VideoController | "
