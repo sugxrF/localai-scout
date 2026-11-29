@@ -2,13 +2,15 @@
 
 **Know what your computer can actually run.**
 
-LocalAI Scout is an open-source, cross-platform project for understanding local AI workload requirements and making practical hardware decisions. It aims to cover language models, image generation, speech, embeddings, and vision—not just LLM parameter counts.
+LocalAI Scout is an open-source, cross-platform hardware intelligence and local AI workload planning toolkit. It is designed to help people understand what their computers can run across language models, image generation, speech, embeddings, and vision workloads.
 
-> Early development: hardware detection and a transparent first-pass LLM memory estimator are implemented. The model catalog, AMD/Intel adapters, workload-specific estimators, measured performance database, and upgrade advisor are not implemented yet.
+> **Development status:** early foundation. The current release provides CPU/RAM/OS discovery, best-effort NVIDIA detection through `nvidia-smi`, runtime executable discovery, and a transparent first-pass LLM memory estimator. Other GPU vendors and non-LLM workload estimators are not implemented yet.
 
-## Why this exists
+## Why LocalAI Scout?
 
-Choosing a local AI model is not as simple as comparing parameter count with GPU VRAM. Memory use depends on the exact artifact and quantization, context length, KV-cache layout, runtime buffers, and CPU/GPU placement. Scout is being designed to show its assumptions, sources, confidence, and unknowns instead of presenting guesses as facts.
+A model's parameter count is not a compatibility verdict. Actual memory use depends on the model artifact and quantization, context length, KV-cache layout, runtime buffers, and CPU/GPU placement.
+
+Scout aims to make those assumptions visible. It will distinguish measured facts from estimates, attach provenance to catalog data, and report unknowns instead of inventing hardware capabilities.
 
 ## Install from source
 
@@ -32,48 +34,65 @@ Activate the environment:
 source .venv/bin/activate
 ```
 
-Install and run:
+Install the project:
 
 ```bash
 python -m pip install -e ".[dev]"
+```
+
+## Quick start
+
+Scan your computer:
+
+```bash
 scout scan
+```
+
+Export a machine-readable report:
+
+```bash
 scout scan --json
 scout scan --output hardware.json
 ```
 
-## Estimate an LLM memory budget
-
-Provide model and attention architecture details. This estimates weights, a GQA-aware KV cache, a configurable runtime-overhead allowance, and a safety reserve.
+Estimate a decoder-only LLM memory budget:
 
 ```bash
 scout estimate --parameters 7 --bits 4 --context 4096 --layers 32 --kv-heads 8 --head-dim 128
 ```
 
-This is a planning estimate, not a guarantee that a specific runtime will load the model. It does not predict tokens/second, output quality, or power consumption.
+The estimator reports approximate weights, KV cache, runtime overhead allowance, and safety reserve. The architecture values must describe the model being evaluated.
 
-## Current support
+## What works today?
 
 | Capability | Status |
 |---|---|
-| CPU, RAM, OS discovery | Implemented |
-| NVIDIA VRAM via `nvidia-smi` | Implemented when the utility is installed |
+| CPU, RAM, OS and architecture discovery | Implemented |
+| NVIDIA GPU and VRAM via `nvidia-smi` | Implemented when utility and driver are available |
+| Basic runtime executable discovery | Implemented |
+| Transparent decoder-only LLM memory estimate | Implemented, first-pass |
 | AMD / Intel GPU adapters | Planned |
-| Apple Silicon unified-memory adapter | Planned |
-| Transparent LLM memory estimate | Implemented, first-pass |
-| Artifact-level model catalog | Schema direction only; catalog intentionally empty |
-| Image / speech / embedding / VLM estimators | Planned |
-| Real-world benchmark collection | Planned |
+| Apple Silicon unified-memory reporting | Planned |
+| Artifact-level model catalog | Schema foundation; no recommendations yet |
+| Image, speech, embedding and VLM estimators | Planned |
+| Measured performance database | Planned |
 | Hardware upgrade advisor | Planned |
 | Desktop application | Planned |
 
+## Estimation limitations
+
+The current LLM estimator is a planning tool, not a promise that a model will load. It approximates weight storage from parameter count and bit width, calculates a KV-cache estimate from the supplied attention dimensions, and applies configurable allowances for runtime overhead and safety reserve.
+
+It does **not** currently model every architecture-specific buffer, allocator behavior, all quantization formats, runtime-specific offloading, throughput, or power consumption. Quantized artifacts also include metadata and block scales, so nominal bits-per-weight is not an exact file-size calculation.
+
 ## Design principles
 
-- **Local-first:** hardware scans run locally; no telemetry or upload.
-- **Read-only by default:** no drivers, runtimes, or models are installed or modified.
-- **Explainable:** show the calculation, assumptions, provenance, and unknowns.
+- **Local-first:** scans run locally; no telemetry or report upload.
+- **Read-only:** no drivers, runtimes, or models are installed or modified.
+- **Explainable:** expose assumptions and calculation components.
 - **No fake precision:** memory fit is not a speed benchmark.
-- **Cross-platform:** unsupported hardware should be reported as unknown, not silently guessed.
-- **Source-backed catalog:** model artifacts need source URLs, verification dates, and license metadata before they can drive recommendations.
+- **Unknown means unknown:** unsupported devices are not guessed.
+- **Source-backed catalog:** model artifacts need source URLs, identifiers, licenses, and verification dates.
 
 ## Development
 
@@ -83,19 +102,21 @@ pytest
 ruff check .
 ```
 
+GitHub Actions runs the test and lint suite on Windows, Linux, and macOS with Python 3.12 and 3.13.
+
 ## Roadmap
 
-1. Stabilize hardware profile schema and add Windows/Linux/macOS CI.
+1. Stabilize the hardware profile schema and platform adapters.
 2. Add AMD, Intel, and Apple Silicon detection with explicit confidence levels.
-3. Define a sourced artifact catalog (GGUF, safetensors, diffusion checkpoints, speech models, embedding models).
-4. Implement task-specific estimators and explainable fit classifications.
-5. Build upgrade comparisons: RAM vs VRAM vs GPU vs storage, with costs supplied by the user.
+3. Build a sourced artifact catalog for GGUF, safetensors, diffusion, speech, embedding, and vision models.
+4. Implement workload-specific estimators and explainable compatibility classifications.
+5. Build upgrade comparisons for RAM, VRAM, GPU, and storage.
 6. Add opt-in, privacy-preserving benchmark submissions with reproducible metadata.
-7. Build a desktop UI on the same engine.
+7. Build a desktop UI on the same core engine.
 
 ## Contributing
 
-Issues and pull requests are welcome. Please include hardware, OS, driver/runtime versions, model artifact identifiers, context/batch settings, and reproducible measurements when reporting compatibility or performance. Never include personal data or API keys in reports.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Include OS, hardware, driver/runtime versions, exact model artifact, context and batch settings, and reproducible measurements when reporting compatibility or performance. Remove personal data and secrets from reports.
 
 ## License
 
