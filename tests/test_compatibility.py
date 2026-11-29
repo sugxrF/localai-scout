@@ -44,7 +44,8 @@ def test_dedicated_gpu_fit_uses_free_vram():
 def test_unified_memory_is_not_counted_twice():
     gpu = GPU("Apple GPU", "Apple", memory_total_mb=16384, memory_type="unified")
     result = assess_llm_fit(estimate(10), profile(8192, [gpu]))
-    assert result.placement == "CPU"
+    assert result.placement == "UNIFIED"
+    assert result.status == "not_recommended"
     assert result.available_gib == pytest.approx(8)
 
 
