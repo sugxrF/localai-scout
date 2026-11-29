@@ -10,6 +10,7 @@ from rich.console import Console
 from rich.table import Table
 
 from localai_scout import __version__
+from localai_scout.compatibility import assess_llm_fit
 from localai_scout.estimator import estimate_llm_memory
 from localai_scout.hardware import scan_hardware
 
@@ -97,6 +98,56 @@ def estimate(
         table.add_row(label, f"{value:.2f}")
     console.print(table)
     console.print("[dim]Planning estimate only; actual runtime usage may differ.[/dim]")
+
+
+@app.command()
+def recommend(
+    parameters: Annotated[float, typer.Option(help="Model parameters, in billions.")],
+    bits: Annotated[int, typer.Option(help="Approximate weight precision in bits.")],
+    context: Annotated[int, typer.Option(help="Context length in tokens.")],
+    layers: Annotated[int, typer.Option(help="Transformer layer count.")],
+    kv_heads: Annotated[int, typer.Option(help="Number of key/value heads.")],
+    head_dim: Annotated[int, typer.Option(help="Attention head dimension.")],
+    json_output: Annotated[bool, typer.Option("--json", help="Print machine-readable JSON.")] = False,
+) -> None:
+    """Estimate an LLM memory budget and assess likely hardware placement."""
+    try:
+        estimate_result = estimate_llm_memory(
+            parameters, bits, context, layers, kv_heads, head_dim
+        )
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+    assessment = assess_llm_fit(estimate_result, scan_hardware())
+    payload = {
+        "estimate": estimate_result.to_dict(),
+        "assessment": assessment.to_dict(),
+    }
+    if json_output:
+        console.print_json(json.dumps(payload))
+        return
+
+    table = Table(title="LocalAI Scout · Compatibility assessment")
+    table.add_column("Field")
+    table.add_column("Result")
+    table.add_row("Recommendation", assessment.status.replace("_", " ").title())
+    table.add_row("Suggested placement", assessment.placement)
+    table.add_row("Estimated requirement", f"{assessment.required_gib:.2f} GiB")
+    table.add_row(
+        "Compared memory budget",
+        f"{assessment.available_gib:.2f} GiB"
+        if assessment.available_gib is not None else "Unknown",
+    )
+    table.add_row("Device", assessment.device or "System RAM / CPU")
+    table.add_row("Confidence", assessment.confidence)
+    console.print(table)
+    console.print("\\n[bold]Why this result?[/bold]")
+    for reason in assessment.reasons:
+        console.print(f" • {reason}")
+    console.print(
+        "\\n[dim]Planning estimate only. Runtime support, other processes, "
+        "architecture-specific buffers and actual offloading behavior can change the result.[/dim]"
+    )
 
 
 if __name__ == "__main__":
