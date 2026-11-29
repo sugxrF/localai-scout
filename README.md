@@ -4,7 +4,7 @@
 
 LocalAI Scout is an open-source, cross-platform hardware intelligence and local AI workload planning toolkit. It is designed to help people understand what their computers can run across language models, image generation, speech, embeddings, and vision workloads.
 
-> **Development status:** early foundation. The current release provides CPU/RAM/OS discovery, best-effort NVIDIA detection through `nvidia-smi`, runtime executable discovery, and a transparent first-pass LLM memory estimator. Other GPU vendors and non-LLM workload estimators are not implemented yet.
+> **Development status:** early foundation. Current capabilities include CPU/RAM/OS discovery, NVIDIA detection through `nvidia-smi`, Linux DRM sysfs GPU inventory, Windows CIM display-adapter inventory, Apple Silicon GPU identification, runtime executable discovery, and a transparent first-pass LLM memory estimator. AMD/Intel/Apple detection depends on platform support and may not expose every memory metric.
 
 ## Why LocalAI Scout?
 
@@ -69,10 +69,11 @@ The estimator reports approximate weights, KV cache, runtime overhead allowance,
 |---|---|
 | CPU, RAM, OS and architecture discovery | Implemented |
 | NVIDIA GPU and VRAM via `nvidia-smi` | Implemented when utility and driver are available |
+| Linux AMD / Intel / NVIDIA inventory via DRM sysfs | Implemented; memory metrics are driver-dependent |
+| Windows display adapter inventory via CIM | Implemented; VRAM intentionally left unknown |
+| Apple Silicon GPU identification | Implemented; unified memory reported as system memory capacity |
 | Basic runtime executable discovery | Implemented |
 | Transparent decoder-only LLM memory estimate | Implemented, first-pass |
-| AMD / Intel GPU adapters | Planned |
-| Apple Silicon unified-memory reporting | Planned |
 | Artifact-level model catalog | Schema foundation; no recommendations yet |
 | Image, speech, embedding and VLM estimators | Planned |
 | Measured performance database | Planned |
@@ -84,6 +85,8 @@ The estimator reports approximate weights, KV cache, runtime overhead allowance,
 The current LLM estimator is a planning tool, not a promise that a model will load. It approximates weight storage from parameter count and bit width, calculates a KV-cache estimate from the supplied attention dimensions, and applies configurable allowances for runtime overhead and safety reserve.
 
 It does **not** currently model every architecture-specific buffer, allocator behavior, all quantization formats, runtime-specific offloading, throughput, or power consumption. Quantized artifacts also include metadata and block scales, so nominal bits-per-weight is not an exact file-size calculation.
+
+GPU memory is explicitly typed as dedicated, shared, unified, or unknown. The scanner does not treat Windows' legacy 32-bit `AdapterRAM` field as reliable VRAM, and does not claim a GPU's shared-memory maximum is dedicated memory.
 
 ## Design principles
 
@@ -107,7 +110,7 @@ GitHub Actions runs the test and lint suite on Windows, Linux, and macOS with Py
 ## Roadmap
 
 1. Stabilize the hardware profile schema and platform adapters.
-2. Add AMD, Intel, and Apple Silicon detection with explicit confidence levels.
+2. Add CPU instruction-set and memory-pressure reporting.
 3. Build a sourced artifact catalog for GGUF, safetensors, diffusion, speech, embedding, and vision models.
 4. Implement workload-specific estimators and explainable compatibility classifications.
 5. Build upgrade comparisons for RAM, VRAM, GPU, and storage.
