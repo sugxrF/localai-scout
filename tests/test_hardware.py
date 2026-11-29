@@ -1,4 +1,9 @@
-from localai_scout.hardware import scan_hardware
+from localai_scout.hardware import (
+    GPU,
+    _vendor_from_id,
+    detect_linux_drm_gpus,
+    scan_hardware,
+)
 
 
 def test_scan_returns_a_usable_profile():
@@ -9,3 +14,27 @@ def test_scan_returns_a_usable_profile():
     assert profile.ram_total_mb > 0
     assert isinstance(profile.gpus, list)
     assert isinstance(profile.runtimes, list)
+
+
+def test_vendor_ids_are_mapped_without_guessing():
+    assert _vendor_from_id("0x10de") == "NVIDIA"
+    assert _vendor_from_id("0x1002") == "AMD"
+    assert _vendor_from_id("0x8086") == "Intel"
+    assert _vendor_from_id("0xffff") == "Unknown"
+
+
+def test_gpu_schema_distinguishes_memory_types():
+    gpu = GPU(
+        name="Example",
+        vendor="AMD",
+        memory_total_mb=8192,
+        memory_type="dedicated",
+        detection_method="test",
+    )
+    assert gpu.memory_type == "dedicated"
+    assert gpu.memory_free_mb is None
+
+
+def test_linux_sysfs_detection_is_safe_when_unavailable(monkeypatch, tmp_path):
+    monkeypatch.setattr("localai_scout.hardware.Path", lambda _: tmp_path)
+    assert detect_linux_drm_gpus() == []
