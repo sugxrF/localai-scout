@@ -232,7 +232,10 @@ def detect_gpus() -> list[GPU]:
             linux_devices = [gpu for gpu in linux_devices if gpu.vendor != "NVIDIA"]
         detected.extend(linux_devices)
     elif system == "Windows":
-        detected.extend(detect_windows_gpus())
+        windows_devices = detect_windows_gpus()
+        if any(gpu.vendor == "NVIDIA" for gpu in detected):
+            windows_devices = [gpu for gpu in windows_devices if gpu.vendor != "NVIDIA"]
+        detected.extend(windows_devices)
     elif system == "Darwin":
         detected.extend(detect_apple_silicon_gpu())
 
